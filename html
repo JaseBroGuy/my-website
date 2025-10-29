@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>MiniGames Hub</title>
+<style>
+    :root{
+        --bg:#0f1724; --card:#0b1220; --accent:#38bdf8; --muted:#94a3b8; --glass:rgba(255,255,255,0.03);
+    }
+    *{box-sizing:border-box; font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;}
+    html,body{height:100%; margin:0; background:linear-gradient(180deg,#071025 0%, #07142a 60%); color:#e6eef8; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;}
+    .app{
+        min-height:100vh; display:flex; flex-direction:column; gap:20px; padding:28px; align-items:center;
+    }
+    header{width:100%; max-width:1100px; display:flex; justify-content:space-between; align-items:center; gap:12px;}
+    .brand{display:flex; align-items:center; gap:12px;}
+    .logo{
+        width:52px; height:52px; border-radius:10px; background:linear-gradient(135deg,var(--accent),#7c3aed); display:flex; align-items:center; justify-content:center; font-weight:700; color:#021124; font-size:18px; box-shadow:0 6px 20px rgba(56,189,248,0.12);
+    }
+    h1{font-size:18px; margin:0; letter-spacing:0.2px;}
+    p.lead{margin:0; color:var(--muted); font-size:13px;}
+    nav{display:flex; gap:10px; align-items:center;}
+    .btn{
+        background:var(--glass); border:1px solid rgba(255,255,255,0.04); padding:10px 14px; border-radius:10px; color:var(--accent); cursor:pointer; position:relative; overflow:hidden;
+        transition:transform .18s ease, box-shadow .18s ease;
+    }
+    .btn:hover{transform:translateY(-4px); box-shadow:0 10px 30px rgba(8,145,178,0.06);}
+    .btn:active{transform:translateY(-1px) scale(.995);}
+    main{width:100%; max-width:1100px; display:grid; grid-template-columns:320px 1fr; gap:18px; align-items:start;}
+    .sidebar{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:14px; padding:16px; border:1px solid rgba(255,255,255,0.03); height:620px;}
+    .game-list{display:flex; flex-direction:column; gap:10px; margin-top:8px;}
+    .game-card{background:rgba(255,255,255,0.02); border-radius:12px; padding:12px; display:flex; gap:12px; align-items:center; cursor:pointer; transition:transform .18s ease, box-shadow .18s ease; border:1px solid rgba(255,255,255,0.02);}
+    .game-card:hover{transform:translateY(-6px); box-shadow:0 12px 30px rgba(2,6,23,0.45);}
+    .game-thumb{width:56px; height:56px; border-radius:8px; background:linear-gradient(135deg,#0ea5e9,#7c3aed); display:flex; align-items:center; justify-content:center; font-weight:700;}
+    .game-info{flex:1;}
+    .game-info h3{margin:0;font-size:15px;}
+    .game-info p{margin:0;font-size:12px;color:var(--muted);}
+    .main-card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:14px; padding:12px; height:620px; border:1px solid rgba(255,255,255,0.03); display:flex; flex-direction:column;}
+    .canvas-wrap{flex:1; display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden; border-radius:10px; background:linear-gradient(180deg,#07172a 0%, #042038 100%);}
+    canvas{background:transparent; display:block; max-width:100%; height:auto; border-radius:8px; cursor:pointer;}
+    .controls{display:flex; gap:8px; padding-top:12px; align-items:center; justify-content:space-between;}
+    .score{color:var(--accent); font-weight:700;}
+    .muted{color:var(--muted); font-size:13px;}
+    .hidden{display:none;}
+    /* Loading overlay on first click */
+    .loading-overlay{
+        position:fixed; inset:0; background:linear-gradient(180deg, rgba(2,6,23,0.8), rgba(2,6,23,0.95)); z-index:30; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:14px; color:#fff; pointer-events:none; opacity:0; transform:scale(1.02); transition:opacity .35s ease, transform .45s ease;
+    }
+    .loading-overlay.show{opacity:1; pointer-events:auto; transform:scale(1);}
+    .loader-box{width:320px; padding:18px 20px; border-radius:12px; background:rgba(255,255,255,0.03); text-align:center; border:1px solid rgba(255,255,255,0.04);}
+    .progress{height:8px; border-radius:20px; background:rgba(255,255,255,0.03); margin-top:10px; overflow:hidden;}
+    .progress > i{display:block; height:100%; width:0%; background:linear-gradient(90deg, var(--accent), #7c3aed); transition:width .18s linear;}
+    /* click ripple */
+    .ripple{position:absolute; border-radius:999px; transform:scale(0); pointer-events:none; background:rgba(255,255,255,0.12); animation:ripple .6s cubic-bezier(.2,.8,.2,1);}
+    @keyframes ripple{to{transform:scale(6); opacity:0;}}
+    /* transition between games */
+    .fade-in{animation:fadeIn .45s ease both;}
+    .fade-out{animation:fadeOut .35s ease both;}
+    @keyframes fadeIn{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;}}
+    @keyframes fadeOut{from{opacity:1;} to{opacity:0; transform:translateY(-6px);}}
+    /* small touches */
+    footer{width:100%; max-width:1100px; color:var(--muted); font-size:13px; text-align:center; padding-bottom:18px;}
+    @media (max-width:900px){
+        main{grid-template-columns:1fr; padding-bottom:80px;}
+        .sidebar{order:2; height:auto;}
+        .main-card{order:1;}
+    }
+</style>
+</head>
+<body>
+<div class="app">
+    <header>
+        <div class="brand">
+            <div class="logo">MG</div>
+            <div>
+                <h1>MiniGames Hub</h1>
+                <p class="lead">Play Flappy Bird, Dino, and small arcade games — click anything to animate.</p>
+            </div>
+        </div>
+        <nav>
+            <button class="btn clickable" id="homeBtn">Home</button>
+            <button class="btn clickable" id="randomBtn">Random Game</button>
+        </nav>
+    </header>
+
+    <main>
+        <aside class="sidebar">
+            <h3 style="margin:0 0 6px 0;">Games</h3>
+            <div class="game-list">
+                <div class="game-card clickable" data-game="flappy">
+                    <div class="game-thumb">F</div>
+                    <div class="game-info"><h3>Flappy Bird</h3><p class="muted">Tap / click to flap. Avoid pipes.</p></div>
+                    <div class="muted" style="font-weight:700">Play</div>
+                </div>
+                <div class="game-card clickable" data-game="dino">
+                    <div class="game-thumb">D</div>
+                    <div class="game-info"><h3>Google Dino</h3><p class="muted">Space or click to jump. Dodge cacti.</p></div>
+                    <div class="muted" style="font-weight:700">Play</div>
+                </div>
+            </div>
+            <div style="margin-top:14px;">
+                <h4 style="margin:0 0 8px 0;">Tips</h4>
+                <p class="muted" style="margin:0 0 10px 0;">Everything you click animates. The first click will show a quick loader.</p>
+                <button class="btn clickable" id="howBtn">How to Play</button>
+            </div>
+        </aside>
+
+        <section class="main-card">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+                <div>
+                    <div class="muted">Selected</div>
+                    <div class="score" id="gameTitle">Flappy Bird</div>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center;">
+                    <div class="muted">Score: <span id="score">0</span></div>
+                    <button class="btn clickable" id="restartBtn">Restart</button>
+                </div>
+            </div>
+
+            <div class="canvas-wrap fade-in" id="canvasWrap" style="margin-top:12px;">
+                <canvas id="gameCanvas" width="800" height="480"></canvas>
+                <div id="overlayHint" style="position:absolute; left:14px; bottom:12px; color:var(--muted); font-size:13px;">Click or press Space to play</div>
+            </div>
+
+            <div class="controls">
+                <div class="muted">Click or tap the canvas to interact. Buttons animate on click.</div>
+                <div style="display:flex; gap:8px;">
+                    <button class="btn clickable" id="toggleSound">Sound: Off</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>Built with HTML5 Canvas. Enjoy!</footer>
+</div>
+
+<!-- Loading overlay for first click -->
+<div class="loading-overlay" id="loadingOverlay">
+    <div class="loader-box">
+        <div style="font-weight:700; font-size:16px;">Preparing experience...</div>
+        <div class="progress" style="margin-top:10px;"><i id="progressBar"></i></div>
+        <div class="muted" style="margin-top:8px;">Initializing assets and animations</div>
+    </div>
+</div>
+
+<script>
+/* Global UI: ripple for clicks and animate clickable elements */
+(function(){
+    const clickableSelector = '.clickable, .game-card, canvas';
+    document.addEventListener('click', function(e){
+        const el = e.target.closest(clickableSelector);
+        if(!el) return;
+        // ripple
+        const rect = el.getBoundingClientRect();
+        const size = Math.max(rect.width, rect.height) * 1.2;
+        const ripple = document.createElement('div');
+        ripple.className = 'ripple';
+        ripple.style.width = ripple.style.height = size+'px';
+        ripple.style.left = (e.clientX - rect.left - size/2) + 'px';
+        ripple.style.top = (e.clientY - rect.top - size/2) + 'px';
+        el.appendChild(ripple);
+        setTimeout(()=> ripple.remove(), 700);
+        // click animation quick scale
+        el.animate([{transform:'scale(1)'},{transform:'scale(.98)'}],{duration:120, easing:'cubic-bezier(.2,.8,.2,1)', direction:'alternate'});
+    }, {passive:true});
+})();
+
+/* Loading overlay on first click */
+(function(){
+    let firstClick = true;
+    const overlay = document.getElementById('loadingOverlay');
+    const bar = document.getElementById('progressBar');
+    function showLoader() {
+        overlay.classList.add('show');
+        let pct = 0;
+        const t = setInterval(()=> {
+            pct += Math.random()*22;
+            if(pct>=100) pct = 100;
+            bar.style.width = pct + '%';
+            if(pct>=100){
+                clearInterval(t);
+                setTimeout(()=> overlay.classList.remove('show'), 450);
+            }
+        }, 220);
+    }
+    function handleFirstClick(e){
+        if(!firstClick) return;
+        firstClick = false;
+        showLoader();
+        // remove listener
+        window.removeEventListener('click', handleFirstClick, true);
+    }
+    window.addEventListener('click', handleFirstClick, true);
+})();
+
+/* Game management */
+const CANVAS = document.getElementById('gameCanvas');
+const CTX = CANVAS.getContext('2d', {alpha:true});
+const scoreEl = document.getElementById('score');
+const titleEl = document.getElementById('gameTitle');
+const overlayHint = document.getElementById('overlayHint');
+let activeGame = 'flappy'; // 'flappy' or 'dino'
+let score = 0;
+let running = false;
+let animationId = null;
+
+/* Common inputs */
+document.addEventListener('keydown', (e)=> {
+    if(e.code === 'Space') { e.preventDefault(); inputClick(); }
+});
+CANVAS.addEventListener('click', ()=> inputClick());
+document.getElementById('restartBtn').addEventListener('click', ()=> restartGame());
+document.querySelectorAll('.game-card').forEach(c => {
+    c.addEventListener('click', ()=> {
+        const target = c.dataset.game;
+        if(target) switchGame(target);
+    });
+});
+document.getElementById('randomBtn').addEventListener('click', ()=>{
+    switchGame(Math.random()<0.5 ? 'flappy' : 'dino');
+});
+document.getElementById('homeBtn').addEventListener('click', ()=>{
+    switchGame('flappy');
+});
+
+/* FLAPPY BIRD Implementation */
+const Flappy = {
+    width: 800, height: 480, ground: 400,
+    bird: null, pipes: [], gravity: 0.5, jump:-9, pipeGap: 140, spawnTimer:0, spawnRate:110,
+    init(){
+        this.width = CANVAS.width;
+        this.height = CANVAS.height;
+        this.ground = this.height*0.82;
+        this.bird = {x:140, y:this.height/2, vy:0, r:16, rot:0};
+        this.pipes = [];
+        this.spawnTimer = 40;
+        score = 0;
+        running = true;
+    },
+    flap(){
+        this.bird.vy = this.jump;
+    },
+    update(){
+        const b = this.bird;
+        b.vy += this.gravity;
+        b.y += b.vy;
+        b.rot = Math.max(Math.min(b.vy/12, 0.6), -0.6);
+        // spawn pipes
+        this.spawnTimer--;
+        if(this.spawnTimer<=0){
+            this.spawnTimer = Math.max(80, this.spawnRate - Math.floor(score/3));
+            const topH = 60 + Math.random()*(this.ground-200 - 60);
+            this.pipes.push({x:this.width, top:topH, passed:false});
+        }
+        // move pipes
+        for(let p of this.pipes){
+            p.x -= 3 + Math.min(score/40,2);
+            if(!p.passed && p.x + 36 < b.x){ score++; p.passed = true; }
+        }
+        // remove offscreen
+        this.pipes = this.pipes.filter(p => p.x > -80);
+        // ground collision
+        if(b.y + b.r >= this.ground) { running = false; }
+        // pipe collision
+        for(let p of this.pipes){
+            const pipeW = 52;
+            if(b.x + b.r > p.x && b.x - b.r < p.x + pipeW){
+                if(b.y - b.r < p.top || b.y + b.r > p.top + this.pipeGap){ running = false; }
+            }
+        }
+    },
+    draw(){
+        CTX.clearRect(0,0,CANVAS.width,CANVAS.height);
+        // background
+        const g = CTX.createLinearGradient(0,0,0,this.height);
+        g.addColorStop(0,'#71c7ff'); g.addColorStop(1,'#2f6b9b');
+        CTX.fillStyle = g; CTX.fillRect(0,0,this.width,this.height);
+        // pipes
+        for(let p of this.pipes){
+            CTX.fillStyle = '#2b6e2c';
+            CTX.fillRect(p.x,0,52,p.top);
+            CTX.fillRect(p.x,p.top+this.pipeGap,52,this.ground-p.top-this.pipeGap);
+            // rim
+            CTX.fillStyle = '#1e4a1b';
+            CTX.fillRect(p.x, p.top-8, 52,8);
+            CTX.fillRect(p.x, p.top+this.pipeGap, 52,8);
+        }
+        // ground
+        CTX.fillStyle = '#e6c27a';
+        CTX.fillRect(0,this.ground,this.width,this.height-this.ground);
+        // bird
+        CTX.save();
+        CTX.translate(this.bird.x, this.bird.y);
+        CTX.rotate(this.bird.rot);
+        CTX.fillStyle = '#ffdd57';
+        CTX.beginPath();
+        CTX.ellipse(0,0,this.bird.r+2,this.bird.r-2,0,0,Math.PI*2);
+        CTX.fill();
+        CTX.fillStyle='#ff8b00';
+        CTX.fillRect(10, -6, 14, 8);
+        CTX.restore();
+    }
+};
+
+/* DINO Implementation (Chrome Dino style) */
+const Dino = {
+    width:800, height:480, groundY:380,
+    dino:null, cacti:[], gravity:0.7, jumpVy:-12, spawnTimer:0, spawnRate:90,
+    init(){
+        this.width = CANVAS.width; this.height = CANVAS.height; this.groundY = this.height*0.79;
+        this.dino = {x:80, y:this.groundY-44, vy:0, w:44, h:44, runningFrame:0, onGround:true};
+        this.cacti = []; this.spawnTimer = 60;
+        score = 0; running = true;
+    },
+    jump(){
+        if(this.dino.onGround){ this.dino.vy = this.jumpVy; this.dino.onGround=false; }
+    },
+    update(){
+        const d = this.dino;
+        d.vy += this.gravity;
+        d.y += d.vy;
+        if(d.y >= this.groundY - d.h){ d.y = this.groundY - d.h; d.vy=0; d.onGround=true; }
+        // spawn cacti
+        this.spawnTimer--;
+        if(this.spawnTimer<=0){
+            this.spawnTimer = Math.max(45, this.spawnRate - Math.floor(score/2));
+            const h = 26 + Math.random()*26;
+            this.cacti.push({x:this.width, w:12 + Math.random()*14, h:h});
+        }
+        // move cacti
+        for(let c of this.cacti){
+            c.x -= 4 + Math.min(score/30,3);
+            if(!c.passed && c.x + c.w < d.x){ score++; c.passed = true; }
+        }
+        this.cacti = this.cacti.filter(c => c.x > -60);
+        // collision
+        for(let c of this.cacti){
+            const cx = c.x, cy = this.groundY - c.h;
+            if(d.x < cx + c.w && d.x + d.w > cx && d.y < cy + c.h && d.y + d.h > cy){
+                running = false;
+            }
+        }
+    },
+    draw(){
+        CTX.clearRect(0,0,CANVAS.width,CANVAS.height);
+        // sky
+        CTX.fillStyle = '#87CEEB'; CTX.fillRect(0,0,this.width,this.height);
+        // ground
+        CTX.fillStyle = '#555';
+        CTX.fillRect(0,this.groundY,this.width,this.height-this.groundY);
+        // dino (simple block with eye)
+        CTX.fillStyle = '#222';
+        CTX.fillRect(this.dino.x, this.dino.y, this.dino.w, this.dino.h);
+        CTX.fillStyle = '#fff';
+        CTX.fillRect(this.dino.x+28, this.dino.y+10, 6,6);
+        // cacti
+        CTX.fillStyle = '#0b6623';
+        for(let c of this.cacti){
+            const cx = c.x, cy = this.groundY - c.h;
+            CTX.fillRect(cx, cy, c.w, c.h);
+            CTX.fillRect(cx-4, cy-8, Math.min(8,c.w+8), 6); // little arm
+        }
+    }
+};
+
+/* Game loop control */
+function resizeCanvas(){
+    // responsive scaling: keep internal canvas size but scale via CSS to fit container
+    const wrap = document.getElementById('canvasWrap');
+    const wrapperWidth = Math.max(360, Math.min(900, wrap.clientWidth - 24));
+    CANVAS.width = 800;
+    CANVAS.height = 480;
+    CANVAS.style.width = wrapperWidth + 'px';
+    CANVAS.style.height = (wrapperWidth * 480 / 800) + 'px';
+    // initialize current game's sizes
+    if(activeGame === 'flappy') Flappy.init();
+    else Dino.init();
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+function switchGame(name){
+    if(name === activeGame) { restartGame(); return; }
+    // animate wrap
+    const wrap = document.getElementById('canvasWrap');
+    wrap.classList.remove('fade-in'); wrap.classList.add('fade-out');
+    setTimeout(()=> {
+        wrap.classList.remove('fade-out'); wrap.classList.add('fade-in');
+    }, 250);
+    activeGame = name;
+    titleEl.textContent = name === 'flappy' ? 'Flappy Bird' : 'Google Dino';
+    restartGame();
+}
+
+function restartGame(){
+    cancelAnimationFrame(animationId);
+    if(activeGame === 'flappy') Flappy.init();
+    else Dino.init();
+    scoreEl.textContent = score;
+    overlayHint.style.opacity = '1';
+    loop();
+}
+
+function inputClick(){
+    if(!running){
+        // start or restart when clicked after game over
+        restartGame();
+        return;
+    }
+    overlayHint.style.opacity = '0';
+    if(activeGame === 'flappy') Flappy.flap();
+    else Dino.jump();
+}
+
+function loop(){
+    if(activeGame === 'flappy'){
+        Flappy.update();
+        Flappy.draw();
+    } else {
+        Dino.update();
+        Dino.draw();
+    }
+    scoreEl.textContent = score;
+    if(running) animationId = requestAnimationFrame(loop);
+    else {
+        // game over state - draw one last frame and show overlay hint
+        if(activeGame === 'flappy') Flappy.draw(); else Dino.draw();
+        CTX.save();
+        CTX.fillStyle = 'rgba(0,0,0,0.45)';
+        CTX.fillRect(0,0,CANVAS.width,CANVAS.height);
+        CTX.fillStyle = '#fff'; CTX.font = '28px Inter'; CTX.textAlign='center';
+        CTX.fillText('Game Over', CANVAS.width/2, CANVAS.height/2 - 8);
+        CTX.font = '16px Inter'; CTX.fillText('Click to restart', CANVAS.width/2, CANVAS.height/2 + 22);
+        CTX.restore();
+    }
+}
+
+/* initialize first game */
+restartGame();
+</script>
+</body>
+</html>
